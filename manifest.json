@@ -1,0 +1,15 @@
+{
+  "id": "morz.wallpaper-engine",
+  "name": "Wallpaper Engine",
+  "nameI18n": { "zh": "壁纸引擎" },
+  "version": "1.0.0",
+  "description": "Full-screen wallpapers with built-in presets and custom imports",
+  "descriptionI18n": { "zh": "全屏壁纸引擎，内置多款预设，支持导入自定义图片" },
+  "category": "appearance",
+  "author": "Kevin",
+  "icon": "icon.svg",
+  "sdk": 1,
+  "minAppVersion": "0.3.16",
+  "styles": "styles.css",
+  "permissions": ["vault:read", "workspace", "settings"]
+}
