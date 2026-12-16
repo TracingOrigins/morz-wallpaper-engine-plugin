@@ -96,17 +96,41 @@ function activeList() {
   return BUILTIN_IMAGES || null;
 }
 
-// path 形如 "builtin/light/1.jpg" 或 "custom/dark/x.png"。
-// 直接返回 data URL 字符串，不走 fetch/blob（宿主 CSP 可能拦截 fetch(data:)）。
-function dataUrlFor(path) {
+// 按路径找到壁纸项。path 形如 "builtin/light/1.jpg" 或 "custom/dark/<hash>.jpg"。
+function itemForPath(path) {
   const parts = String(path).split("/");
-  if (parts.length < 3 || parts[0] !== source) return "";
+  if (parts.length < 3 || parts[0] !== source) return null;
   const list = activeList();
   const bucket = list && list[parts[1]];
-  if (!Array.isArray(bucket)) return "";
+  if (!Array.isArray(bucket)) return null;
   const name = parts.slice(2).join("/");
-  const item = bucket.find((x) => x && x.name === name);
+  return bucket.find((x) => x && x.name === name) || null;
+}
+
+// 直接返回 data URL 字符串，不走 fetch/blob（宿主 CSP 可能拦截 fetch(data:)）。
+function dataUrlFor(path) {
+  const item = itemForPath(path);
   return item ? item.data : "";
+}
+
+// 面板显示名：自定义壁纸显示导入时的原文件名，内置壁纸回退到路径末段。
+function displayNameFor(path) {
+  const item = itemForPath(path);
+  return (item && item.displayName) || String(path).split("/").pop() || path;
+}
+
+// 内容哈希：对 data URL 计算 16 位十六进制指纹，用于判断是否重复导入同一张图。
+// 内容相同（含经相同压缩设置处理后的结果）即得相同哈希，与文件名和路径无关。
+function contentHash(data) {
+  const s = String(data);
+  let h1 = 0x811c9dc5;
+  let h2 = 0x01000193;
+  for (let i = 0; i < s.length; i++) {
+    const c = s.charCodeAt(i);
+    h1 = Math.imul(h1 ^ c, 0x01000193);
+    h2 = Math.imul(h2 + c, 0x85ebca6b);
+  }
+  return (h1 >>> 0).toString(16).padStart(8, "0") + (h2 >>> 0).toString(16).padStart(8, "0");
 }
 
 async function loadCustomImages() {
@@ -298,7 +322,7 @@ function extractTargetPath(target) {
   return "";
 }
 
-// 文件树右键：把单张图片导入到指定模式（同名覆盖）
+// 文件树右键：把单张图片导入到指定模式（按内容判重，重复跳过）
 async function importFile(path, mode) {
   const targetMode = mode === "dark" ? "dark" : "light";
   const clean = String(path || "").replace(/\\/g, "/").trim();
@@ -311,16 +335,22 @@ async function importFile(path, mode) {
   } catch (_) {
     return { ok: false, msg: t("readFail", "Failed to read wallpaper", "读取壁纸失败") + ": " + clean };
   }
-  const name = clean.split("/").pop();
+  const fileName = clean.split("/").pop() || "wallpaper.jpg";
+  const ext = (fileName.match(/\.[a-z0-9]+$/i) || [".jpg"])[0];
+  const hash = contentHash(String(data).replace(/^data:[^,]*,/, ""));
+  const name = hash + ext.toLowerCase();
   const next = cloneCustom();
   const bucket = next[targetMode];
-  const index = bucket.findIndex((item) => item.name === name);
-  if (index >= 0) bucket[index] = { name, data };
-  else if (bucket.length < CUSTOM_MAX) bucket.push({ name, data });
-  else return { ok: false, msg: t("import.full", "Wallpaper limit reached", "已达到数量上限") + ": " + CUSTOM_MAX };
+  if (bucket.some((item) => (item.id || item.name.split(".")[0]) === hash)) {
+    return { ok: false, msg: t("import.duplicate", "Already imported (same image)", "已导入过相同图片") };
+  }
+  if (bucket.length >= CUSTOM_MAX) {
+    return { ok: false, msg: t("import.full", "Wallpaper limit reached", "已达到数量上限") + ": " + CUSTOM_MAX };
+  }
+  bucket.push({ id: hash, name, displayName: fileName, data });
 
   const ok = await saveCustom(next);
-  return ok ? { ok: true, mode: targetMode, name } : { ok: false, msg: t("import.saveFail", "Failed to save wallpapers", "保存壁纸失败") };
+  return ok ? { ok: true, mode: targetMode, name: fileName } : { ok: false, msg: t("import.saveFail", "Failed to save wallpapers", "保存壁纸失败") };
 }
 
 async function scanImages() {
@@ -586,7 +616,7 @@ async function buildPanel(list) {
 
     const label = document.createElement("span");
     label.className = "wp-item-label";
-    label.textContent = path.split("/").pop() || path;
+    label.textContent = displayNameFor(path);
     button.append(label);
 
     if (source === "custom") {
