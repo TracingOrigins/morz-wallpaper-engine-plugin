@@ -369,6 +369,26 @@ async function getThumbnail(path) {
   }
 }
 
+const IMAGE_SVG =
+  '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" ' +
+  'stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+  '<rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/></svg>';
+
+const PREV_SVG =
+  '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" ' +
+  'stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+  '<path d="m15 18-6-6 6-6"/></svg>';
+
+const NEXT_SVG =
+  '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" ' +
+  'stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+  '<path d="m9 18 6-6-6-6"/></svg>';
+
+const RANDOM_SVG =
+  '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" ' +
+  'stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+  '<path d="M16 3h5v5"/><path d="M4 20 21 3"/><path d="M21 16v5h-5"/><path d="M15 15l6 6"/><path d="M4 4l5 5"/></svg>';
+
 const GEAR_SVG =
   '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" ' +
   'stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
@@ -435,10 +455,18 @@ function openCommandList() {
   });
 }
 
-function buildHeader() {
-  const header = document.createElement("div");
-  header.className = "wp-header";
+function iconButton(svg, title, onClick) {
+  const button = document.createElement("button");
+  button.type = "button";
+  button.className = "wp-icon-btn";
+  button.title = title;
+  button.setAttribute("aria-label", title);
+  button.innerHTML = svg;
+  button.addEventListener("click", onClick);
+  return button;
+}
 
+function buildSourceTabs() {
   const tabs = document.createElement("div");
   tabs.className = "wp-source-tabs";
   for (const key of ["builtin", "custom"]) {
@@ -451,29 +479,38 @@ function buildHeader() {
     button.addEventListener("click", () => { void setSource(key); });
     tabs.append(button);
   }
-  header.append(tabs);
+  return tabs;
+}
+
+function buildHeader() {
+  const header = document.createElement("div");
+  header.className = "wp-header";
+
+  const brand = document.createElement("div");
+  brand.className = "wp-header-brand";
+  const imageIcon = document.createElement("span");
+  imageIcon.className = "wp-brand-icon";
+  imageIcon.innerHTML = IMAGE_SVG;
+  brand.append(imageIcon);
+
+  const name = document.createElement("span");
+  name.className = "wp-header-name";
+  name.textContent = t("panel.brand", "Wallpaper", "壁纸引擎");
+  brand.append(name);
+
+  const sub = document.createElement("span");
+  sub.className = "wp-header-sub";
+  sub.textContent = modeLabel();
+  brand.append(sub);
+  header.append(brand);
 
   const actions = document.createElement("div");
   actions.className = "wp-header-actions";
-
-  const commandButton = document.createElement("button");
-  commandButton.type = "button";
-  commandButton.className = "wp-icon-btn";
-  commandButton.title = t("btn.commands", "Plugin commands", "插件命令列表");
-  commandButton.setAttribute("aria-label", commandButton.title);
-  commandButton.innerHTML = COMMAND_SVG;
-  commandButton.addEventListener("click", () => { openCommandList(); });
-  actions.append(commandButton);
-
-  const gear = document.createElement("button");
-  gear.type = "button";
-  gear.className = "wp-icon-btn";
-  gear.title = t("btn.settings", "Open plugin settings", "打开插件设置");
-  gear.setAttribute("aria-label", gear.title);
-  gear.innerHTML = GEAR_SVG;
-  gear.addEventListener("click", () => { void openPluginSettings(); });
-  actions.append(gear);
-
+  actions.append(iconButton(PREV_SVG, t("btn.prev", "Previous wallpaper", "上一张"), () => { void refreshWallpaper("prev"); }));
+  actions.append(iconButton(NEXT_SVG, t("btn.next", "Next wallpaper", "下一张"), () => { void refreshWallpaper("next"); }));
+  actions.append(iconButton(RANDOM_SVG, t("btn.random", "Random wallpaper", "随机一张"), () => { void refreshWallpaper("random"); }));
+  actions.append(iconButton(COMMAND_SVG, t("btn.commands", "Plugin commands", "插件命令列表"), () => { openCommandList(); }));
+  actions.append(iconButton(GEAR_SVG, t("btn.settings", "Open plugin settings", "打开插件设置"), () => { void openPluginSettings(); }));
   header.append(actions);
   return header;
 }
@@ -482,11 +519,7 @@ async function buildPanel(list) {
   const wrap = document.createElement("div");
   wrap.className = "wp-panel";
   wrap.append(buildHeader());
-
-  const head = document.createElement("div");
-  head.className = "wp-hint";
-  head.textContent = sourceLabel() + " · " + modeLabel();
-  wrap.append(head);
+  wrap.append(buildSourceTabs());
 
   const items = list || await scanImages();
   if (!items.length) {

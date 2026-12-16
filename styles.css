@@ -115,30 +115,46 @@ body.wp-blur-app:has(.popup-menu) #app::after {
 .wp-delete:focus-visible { opacity: 1; pointer-events: auto; }
 .wp-delete:hover { background: var(--item-hover-bg-color); color: var(--text-color, inherit); }
 
-/* 面板顶部：左侧来源切换，右侧设置按钮；配色仍全部取自当前主题 */
+/* 面板顶部：左侧品牌（图片图标 / 插件名 / 主题副标题），右侧操作按钮 */
 .wp-header {
-  display: flex; align-items: center; justify-content: space-between; gap: 8px;
-  padding-bottom: 6px; border-bottom: 1px solid var(--ui-border);
+  display: flex; align-items: center; justify-content: space-between; gap: 6px;
+  min-height: 24px; padding-bottom: 6px; border-bottom: 1px solid var(--ui-border);
 }
-.wp-header-actions { display: flex; align-items: center; gap: 4px; }
-.wp-source-tabs { display: flex; gap: 4px; }
+.wp-header-brand {
+  display: inline-flex; align-items: center; gap: 5px; min-width: 0;
+  font-size: 12px; font-weight: 600; line-height: 1; color: var(--text-color, inherit);
+}
+.wp-brand-icon {
+  display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
+  color: var(--control-text-color);
+}
+.wp-brand-icon svg { width: 14px; height: 14px; display: block; }
+.wp-header-name { white-space: nowrap; }
+.wp-header-sub { font-size: 10.5px; font-weight: 400; color: var(--control-text-color); white-space: nowrap; }
+.wp-header-actions { display: flex; align-items: center; gap: 2px; flex-shrink: 0; }
+.wp-icon-btn {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 24px; height: 24px; padding: 0; border: 0; border-radius: 4px;
+  cursor: pointer; color: var(--control-text-color); background: none;
+}
+.wp-icon-btn svg { width: 14px; height: 14px; display: block; }
+.wp-icon-btn:hover {
+  background: var(--item-hover-bg-color);
+  color: var(--text-color, inherit);
+}
+.wp-icon-btn:focus-visible { outline: 2px solid var(--primary-color, inherit); outline-offset: 1px; }
+.wp-icon-btn:active { transform: translateY(1px); }
+
+/* 来源切换：独立一行，位于头部下方 */
+.wp-source-tabs { display: flex; gap: 4px; padding-top: 6px; }
 .wp-source-tab {
-  border: 0; cursor: pointer; padding: 4px 10px; border-radius: 4px;
+  flex: 1; border: 0; cursor: pointer; padding: 5px 10px; border-radius: 4px;
   font: inherit; font-size: 12px; color: var(--control-text-color); background: none;
 }
 .wp-source-tab:hover { background: var(--item-hover-bg-color); }
 .wp-source-tab.active {
   background: var(--active-file-bg-color);
   color: var(--primary-color, inherit);
-}
-.wp-icon-btn {
-  display: inline-flex; align-items: center; justify-content: center;
-  width: 24px; height: 24px; padding: 0; border: 0; border-radius: 4px;
-  cursor: pointer; color: var(--control-text-color); background: none;
-}
-.wp-icon-btn:hover {
-  background: var(--item-hover-bg-color);
-  color: var(--text-color, inherit);
 }
 
 /* 工具栏：颜色全部读取当前主题变量，不写死任何配色 */
