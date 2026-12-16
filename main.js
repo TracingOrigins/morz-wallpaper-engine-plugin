@@ -29,6 +29,7 @@ const DEFAULTS = {
 const CUSTOM_KEY = "customWallpapers";
 const CUSTOM_MAX = 20;
 const SOURCE_KEY = "wallpaperSource";
+const VIEW_KEY = "wallpaperPanelView";
 
 let ctxRef = null;
 let settings = Object.assign({}, DEFAULTS);
@@ -45,6 +46,8 @@ let lastDark = false;
 let customImages = null;
 // 当前壁纸来源："builtin" | "custom"，同样存设备级存储
 let source = "builtin";
+// 面板视图："list" | "grid"，存设备级存储
+let panelView = "list";
 
 function t(key, en, zh) {
   // 旧宿主没有 ctx.i18n，必须回退，否则 defineSchema 求参时抛错会让设置表单整体消失
@@ -133,6 +136,23 @@ async function setSource(next) {
   source = next;
   try { await ctxRef.storage.set(SOURCE_KEY, source); } catch (_) { /* 忽略 */ }
   await refreshWallpaper();
+  void updatePanel();
+}
+
+async function loadView() {
+  try {
+    const saved = await ctxRef.storage.get(VIEW_KEY);
+    panelView = saved === "grid" ? "grid" : "list";
+  } catch (_) {
+    panelView = "list";
+  }
+}
+
+async function setView(next) {
+  if (next !== "list" && next !== "grid") return;
+  if (next === panelView) return;
+  panelView = next;
+  try { await ctxRef.storage.set(VIEW_KEY, panelView); } catch (_) { /* 忽略 */ }
   void updatePanel();
 }
 
@@ -467,8 +487,11 @@ function iconButton(svg, title, onClick) {
 }
 
 function buildSourceTabs() {
-  const tabs = document.createElement("div");
-  tabs.className = "wp-source-tabs";
+  const row = document.createElement("div");
+  row.className = "wp-source-tabs";
+
+  const left = document.createElement("div");
+  left.className = "wp-tab-group";
   for (const key of ["builtin", "custom"]) {
     const button = document.createElement("button");
     button.type = "button";
@@ -477,9 +500,23 @@ function buildSourceTabs() {
       ? t("source.builtin", "Built-in", "内置")
       : t("source.custom", "Custom", "自定义");
     button.addEventListener("click", () => { void setSource(key); });
-    tabs.append(button);
+    left.append(button);
   }
-  return tabs;
+  row.append(left);
+
+  const viewButton = document.createElement("button");
+  viewButton.type = "button";
+  viewButton.className = "wp-view-toggle";
+  const isList = panelView === "list";
+  viewButton.textContent = (isList
+    ? t("view.list", "List", "列表")
+    : t("view.grid", "Grid", "卡片")) + " ⇄";
+  viewButton.title = isList
+    ? t("view.switch.grid", "Switch to grid view", "点击切换为卡片视图")
+    : t("view.switch.list", "Switch to list view", "点击切换为列表视图");
+  viewButton.addEventListener("click", () => { void setView(isList ? "grid" : "list"); });
+  row.append(viewButton);
+  return row;
 }
 
 function buildHeader() {
@@ -530,6 +567,10 @@ async function buildPanel(list) {
     return wrap;
   }
 
+  const listWrap = document.createElement("div");
+  listWrap.className = "wp-items " + panelView;
+  wrap.append(listWrap);
+
   const buttons = [];
   for (const path of items) {
     const button = document.createElement("button");
@@ -579,7 +620,7 @@ async function buildPanel(list) {
       }
     });
     buttons.push(button);
-    wrap.append(button);
+    listWrap.append(button);
   }
   return wrap;
 }
@@ -862,6 +903,7 @@ module.exports = {
       if (disposed) return;
       await loadCustomImages();
       await loadSource();
+      await loadView();
       await refreshWallpaper();
       if (!disposed) restartRotate();
     }, 0);

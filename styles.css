@@ -96,8 +96,13 @@ body.wp-blur-app:has(.popup-menu) #app::after {
   border: 0; cursor: pointer; padding: 5px 8px; border-radius: 4px; font: inherit;
   color: var(--text-color, inherit); background: none;
 }
-.wp-item:hover { background: var(--item-hover-bg-color); }
-.wp-item.active { background: var(--active-file-bg-color); color: var(--primary-color, inherit); }
+.wp-item:hover {
+  background: color-mix(in srgb, var(--item-hover-bg-color) 60%, transparent);
+}
+.wp-item.active {
+  background: color-mix(in srgb, var(--active-file-bg-color) 50%, transparent);
+  color: var(--primary-color, inherit);
+}
 .wp-thumb {
   width: 72px; height: 44px; flex: none; object-fit: cover; border-radius: 3px;
   background: var(--item-hover-bg-color);
@@ -114,6 +119,27 @@ body.wp-blur-app:has(.popup-menu) #app::after {
 .wp-item:hover .wp-delete,
 .wp-delete:focus-visible { opacity: 1; pointer-events: auto; }
 .wp-delete:hover { background: var(--item-hover-bg-color); color: var(--text-color, inherit); }
+
+/* 壁纸列表：list 为横条，grid 为两列卡片；DOM 结构相同，仅布局不同 */
+.wp-items { display: flex; flex-direction: column; gap: 2px; }
+.wp-items.grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.wp-items.grid .wp-item {
+  flex-direction: column; align-items: stretch; gap: 4px; padding: 5px;
+}
+.wp-items.grid .wp-thumb {
+  width: 100%; height: auto; aspect-ratio: 16 / 10; object-fit: cover;
+}
+.wp-items.grid .wp-item-label {
+  flex: none; text-align: center; font-size: 11px;
+}
+.wp-items.grid .wp-item.has-delete .wp-item-label { padding-right: 0; }
+.wp-items.grid .wp-delete {
+  right: 3px; top: 3px; transform: none;
+  background: color-mix(in srgb, var(--bg-color) 70%, transparent);
+}
+/* 卡片视图：删除按钮在缩略图右上角，随整个卡片悬浮显示 */
+.wp-items.grid .wp-item:hover .wp-delete,
+.wp-items.grid .wp-delete:focus-visible { opacity: 1; pointer-events: auto; }
 
 /* 面板顶部：左侧品牌（图片图标 / 插件名 / 主题副标题），右侧操作按钮 */
 .wp-header {
@@ -145,17 +171,24 @@ body.wp-blur-app:has(.popup-menu) #app::after {
 .wp-icon-btn:focus-visible { outline: 2px solid var(--primary-color, inherit); outline-offset: 1px; }
 .wp-icon-btn:active { transform: translateY(1px); }
 
-/* 来源切换：独立一行，位于头部下方 */
-.wp-source-tabs { display: flex; gap: 4px; padding-top: 6px; }
-.wp-source-tab {
-  flex: 1; border: 0; cursor: pointer; padding: 5px 10px; border-radius: 4px;
+/* 来源切换：独立一行，左侧来源 tab（高亮选中），右侧视图切换按钮（动作按钮不高亮） */
+.wp-source-tabs { display: flex; align-items: center; justify-content: space-between; gap: 6px; padding-top: 6px; }
+.wp-tab-group { display: flex; gap: 2px; }
+.wp-source-tab,
+.wp-view-toggle {
+  border: 0; cursor: pointer; padding: 4px 10px; border-radius: 4px;
   font: inherit; font-size: 12px; color: var(--control-text-color); background: none;
 }
-.wp-source-tab:hover { background: var(--item-hover-bg-color); }
+.wp-source-tab:hover,
+.wp-view-toggle:hover {
+  background: color-mix(in srgb, var(--item-hover-bg-color) 60%, transparent);
+}
 .wp-source-tab.active {
-  background: var(--active-file-bg-color);
+  background: color-mix(in srgb, var(--active-file-bg-color) 50%, transparent);
   color: var(--primary-color, inherit);
 }
+.wp-view-toggle { flex-shrink: 0; }
+.wp-view-toggle:focus-visible { outline: 2px solid var(--primary-color, inherit); outline-offset: 1px; }
 
 /* 工具栏：颜色全部读取当前主题变量，不写死任何配色 */
 .titlebar,
