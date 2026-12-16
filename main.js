@@ -19,6 +19,7 @@ const DEFAULTS = {
   glassOpacity: 72,
   backdropBlur: 10,
   blurApp: false,
+  blurBackdrop: true,
   rotateSeconds: 0,
   compressImport: true,
   compressMaxSide: 1920,
@@ -333,6 +334,7 @@ function applyVars() {
   body.style.setProperty("--wp-glass-opacity", String(settings.glassOpacity) + "%");
   body.style.setProperty("--wp-backdrop-blur", String(settings.backdropBlur) + "px");
   body.classList.toggle("wp-blur-app", !!settings.blurApp);
+  body.classList.toggle("wp-blur-backdrop", !!settings.blurBackdrop);
   if (statusHandle) statusHandle.refresh();
 }
 
@@ -639,6 +641,7 @@ function cleanup() {
   panelRoot = null;
   if (document.body) {
     document.body.classList.remove("wp-blur-app");
+    document.body.classList.remove("wp-blur-backdrop");
     for (const name of ["--wp-image", "--wp-veil", "--wp-glass-blur", "--wp-glass-opacity", "--wp-backdrop-blur"]) {
       document.body.style.removeProperty(name);
     }
@@ -671,6 +674,12 @@ function settingsSchema() {
       label: t("setting.backdropBlur", "Backdrop blur (px)", "遮罩层模糊程度 (px)"),
       type: "number", min: 0, max: 30,
       value: DEFAULTS.backdropBlur,
+    },
+    {
+      key: "blurBackdrop",
+      label: t("setting.blurBackdrop", "Blur dialog backdrops", "弹框背景模糊（遮罩层毛玻璃）"),
+      type: "boolean",
+      value: DEFAULTS.blurBackdrop,
     },
     {
       key: "blurApp",

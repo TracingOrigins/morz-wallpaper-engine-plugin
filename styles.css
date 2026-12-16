@@ -52,6 +52,11 @@ body {
 .palette-backdrop,
 .modal-backdrop {
   background-color: color-mix(in srgb, var(--bg-color) 18%, transparent) !important;
+}
+
+body.wp-blur-backdrop .drop-overlay,
+body.wp-blur-backdrop .palette-backdrop,
+body.wp-blur-backdrop .modal-backdrop {
   -webkit-backdrop-filter: blur(10px);
   -webkit-backdrop-filter: blur(var(--wp-backdrop-blur, 10px));
   backdrop-filter: blur(10px);
