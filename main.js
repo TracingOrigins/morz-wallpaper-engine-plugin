@@ -68,12 +68,6 @@ function modeKey() {
   return isDark() ? "dark" : "light";
 }
 
-function sourceLabel() {
-  return source === "custom"
-    ? t("source.custom", "Custom", "自定义")
-    : t("source.builtin", "Built-in", "内置");
-}
-
 function modeLabel() {
   return modeKey() === "dark"
     ? t("mode.dark", "Dark", "深色")
@@ -455,7 +449,6 @@ function commandList() {
     { id: "next", name: t("cmd.next", "Wallpaper: Next", "壁纸：下一张"), run: () => refreshWallpaper("next") },
     { id: "prev", name: t("cmd.prev", "Wallpaper: Previous", "壁纸：上一张"), run: () => refreshWallpaper("prev") },
     { id: "random", name: t("cmd.random", "Wallpaper: Random", "壁纸：随机一张"), run: () => refreshWallpaper("random") },
-    { id: "reload", name: t("cmd.reload", "Wallpaper: Rescan", "壁纸：重新载入"), run: () => refreshWallpaper() },
     {
       id: "clearCustom",
       name: t("cmd.clearCustom", "Wallpaper: Clear custom wallpapers", "壁纸：清除自定义壁纸"),
@@ -466,13 +459,6 @@ function commandList() {
         }
         await refreshWallpaper();
         void updatePanel();
-      },
-    },
-    {
-      id: "source",
-      name: t("cmd.source", "Wallpaper: Show current source", "壁纸：查看当前来源"),
-      run: () => {
-        ctxRef.ui.notice(sourceLabel() + " · " + modeLabel() + " · " + images.length, { kind: "info" });
       },
     },
     { id: "open-settings", name: t("cmd.settings", "Wallpaper: Open settings", "壁纸：打开设置"), run: () => openPluginSettings() },
