@@ -24,6 +24,7 @@ const DEFAULTS = {
   compressImport: true,
   compressMaxSide: 1920,
   compressQuality: 0.8,
+  debugLog: false,
 };
 
 const CUSTOM_KEY = "customWallpapers";
@@ -53,6 +54,13 @@ function t(key, en, zh) {
   // 旧宿主没有 ctx.i18n，必须回退，否则 defineSchema 求参时抛错会让设置表单整体消失
   const i18n = ctxRef && ctxRef.i18n;
   return i18n && typeof i18n.t === "function" ? i18n.t(key, { en, zh }) : zh;
+}
+
+// 调试日志：仅在设置中开启「高级：在控制台打印日志」时输出
+function logWarn(...args) {
+  if (settings.debugLog && typeof console !== "undefined" && console.warn) {
+    console.warn("[wallpaper-engine]", ...args);
+  }
 }
 
 function isDark() {
@@ -326,7 +334,8 @@ async function importFile(path, mode) {
   let data;
   try {
     data = await readAsDataUrl(clean);
-  } catch (_) {
+  } catch (err) {
+    logWarn("read failed", clean, err);
     return { ok: false, msg: t("readFail", "Failed to read wallpaper", "读取壁纸失败") + ": " + clean };
   }
   const fileName = clean.split("/").pop() || "wallpaper.jpg";
@@ -801,6 +810,13 @@ function settingsSchema() {
       type: "number", min: 0.5, max: 0.95,
       value: DEFAULTS.compressQuality,
     },
+    {
+      key: "debugLog",
+      label: t("setting.debugLog", "Print logs to console", "在控制台打印日志"),
+      type: "boolean",
+      value: DEFAULTS.debugLog,
+      advanced: true,
+    },
   ];
 }
 
@@ -880,6 +896,7 @@ module.exports = {
             const path = extractTargetPath(target);
             if (!path) return;
             void importFile(path, mode).then((res) => {
+              if (!res.ok) logWarn("import failed", { path, mode, msg: res.msg });
               if (!ctxRef) return;
               ctxRef.ui.notice(
                 res.ok ? t("import.ok", "Imported", "已导入") + ": " + res.name : res.msg,
