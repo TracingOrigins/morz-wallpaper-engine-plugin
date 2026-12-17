@@ -925,6 +925,7 @@ module.exports = {
         if (disposed) return;
         settings = Object.assign({}, DEFAULTS, (await ctx.settings.get()) || {});
         applyVars();
+        restartRotate();
         void updatePanel();
       });
     }
