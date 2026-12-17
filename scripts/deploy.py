@@ -1,12 +1,13 @@
 #!/usr/bin/env python3
-"""把插件文件部署到 Morz 插件目录：先把 assets/ 图片注入项目 main.js，再复制。"""
+"""把插件文件部署到 Morz 插件目录：先把 assets/ 图片压缩后注入项目 main.js，再复制。"""
 import base64
 import json
-import mimetypes
 import re
 import shutil
 import sys
 from pathlib import Path
+
+from compress import compress_bytes
 
 if hasattr(sys.stdout, "reconfigure"):
     sys.stdout.reconfigure(encoding="utf-8")
@@ -36,8 +37,8 @@ def build_images():
             for path in sorted(folder.iterdir()):
                 if not path.is_file() or path.suffix.lower() not in IMAGE_EXT:
                     continue
-                mime = mimetypes.guess_type(path.name)[0] or "image/jpeg"
-                data = base64.b64encode(path.read_bytes()).decode("ascii")
+                out, mime = compress_bytes(path.read_bytes(), path.name)
+                data = base64.b64encode(out).decode("ascii")
                 items.append({
                     "name": path.name,
                     "data": "data:" + mime + ";base64," + data,

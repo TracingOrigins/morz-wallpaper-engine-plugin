@@ -9,3 +9,7 @@ references
 
 # CodeBuddy AI tooling config (skills, memory, automations)
 .codebuddy
+
+# Python bytecode cache
+__pycache__/
+*.py[cod]

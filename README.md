@@ -66,10 +66,10 @@
 内置壁纸源图放在 `assets/light/` 和 `assets/dark/` 目录，各 5 张，支持 jpg / jpeg / png / webp / gif / bmp / avif。
 
 1. 替换、删除或新增图片，文件名即面板显示名称
-2. 在项目根目录运行 `python scripts/deploy.py`，脚本会更新插件中的内置壁纸并复制到 Morz 插件目录
+2. 在项目根目录运行 `python scripts/deploy.py`，脚本会压缩图片、更新内置壁纸并复制到 Morz 插件目录
 3. 重启 Morz，在面板切到「内置」查看
 
-> 内置壁纸不压缩，建议控制单图体积与数量。
+> 内置壁纸在部署时按最长边 2560px、JPEG 质量 0.82 压缩（GIF 保留动画）。运行部署脚本前需先安装依赖：`pip install -r requirements.txt`（仅构建时需要，日常使用插件无需安装）。
 
 ## 主题兼容性
 
