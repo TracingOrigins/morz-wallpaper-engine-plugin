@@ -21,9 +21,6 @@ const DEFAULTS = {
   blurApp: false,
   blurBackdrop: true,
   rotateSeconds: 0,
-  compressImport: true,
-  compressMaxSide: 1920,
-  compressQuality: 0.8,
   debugLog: false,
 };
 
@@ -219,51 +216,26 @@ async function blobToDataUrl(value, path) {
   throw new TypeError("unsupported binary type: " + Object.prototype.toString.call(value));
 }
 
-// 导入时压缩：缩放到最长边 maxSide，导出 JPEG；GIF 保留动画不压缩。失败则回退原图。
-async function compressDataUrl(dataUrl, path) {
-  if (!settings.compressImport) return dataUrl;
-  if (/\.gif$/i.test(String(path || ""))) return dataUrl;
-  if (typeof dataUrl !== "string" || !dataUrl.startsWith("data:image/")) return dataUrl;
-  if (dataUrl.startsWith("data:image/gif")) return dataUrl;
-  try {
-    const image = new Image();
-    await new Promise((resolve, reject) => {
-      image.onload = resolve;
-      image.onerror = reject;
-      image.src = dataUrl;
-    });
-    const width = image.width || 0;
-    const height = image.height || 0;
-    if (!width || !height) return dataUrl;
-    const maxSide = Math.max(720, Math.min(4096, Number(settings.compressMaxSide) || 1920));
-    const scale = Math.min(1, maxSide / Math.max(width, height));
-    // 图已足够小且是 JPEG，避免重复编码损失
-    if (scale >= 1 && /^data:image\/jpeg/i.test(dataUrl)) return dataUrl;
-    const targetW = Math.max(1, Math.round(width * scale));
-    const targetH = Math.max(1, Math.round(height * scale));
-    const canvas = document.createElement("canvas");
-    canvas.width = targetW;
-    canvas.height = targetH;
-    canvas.getContext("2d").drawImage(image, 0, 0, targetW, targetH);
-    const quality = Math.max(0.5, Math.min(0.95, Number(settings.compressQuality) || 0.8));
-    const out = canvas.toDataURL("image/jpeg", quality);
-    return out && out.length < dataUrl.length ? out : dataUrl;
-  } catch (_) {
-    return dataUrl;
-  }
+// 压缩导入图片：调用宿主原生 ctx.images.compress（Rust），参数固定；GIF 保留动画不压缩。
+async function compressBlob(blob, path) {
+  const clean = String(path || "");
+  const isGif = /\.gif$/i.test(clean) || /image\/gif/i.test(String((blob && blob.type) || ""));
+  if (isGif) return blobToDataUrl(blob, clean);
+  const out = await ctxRef.images.compress(blob, { maxEdge: 2560, quality: 0.82 });
+  return blobToDataUrl(out, clean);
 }
 
-// 只读当前库：readBlob 绑定当前工作区，图片须先在本库打开一篇笔记才可读。
-async function readAsDataUrl(path) {
+// 读取并压缩图片：readBlob 显式带 workspaceId，不再依赖当前活动文档所在工作区。
+async function readAsDataUrl(path, workspaceId) {
   const clean = String(path || "").replace(/\\/g, "/").trim();
   if (!ctxRef.vault || typeof ctxRef.vault.readBlob !== "function") {
     throw new Error("vault.readBlob unavailable");
   }
   try {
-    const blob = await ctxRef.vault.readBlob(clean);
-    if (blob != null) return await compressDataUrl(await blobToDataUrl(blob, clean), clean);
+    const blob = await ctxRef.vault.readBlob(clean, { workspaceId });
+    if (blob != null) return await compressBlob(blob, clean);
   } catch (_) { /* 统一到下方提示 */ }
-  throw new Error(t("readBlob.hint", "Cannot read image. Open a note in this vault first so it becomes the active document's workspace, then retry.", "无法读取图片。请先在本库打开任意一篇笔记，使其成为当前文档所在工作区，再重试导入。"));
+  throw new Error(t("readBlob.hint", "Cannot read image. Check that the image belongs to the current workspace.", "无法读取图片，请确认图片属于当前工作区。"));
 }
 
 function cloneCustom() {
@@ -324,8 +296,12 @@ function extractTargetPath(target) {
   return "";
 }
 
+function extractWorkspaceId(target) {
+  return target && typeof target === "object" ? String(target.workspaceId || "").trim() : "";
+}
+
 // 文件树右键：把单张图片导入到指定模式（按内容判重，重复跳过）
-async function importFile(path, mode) {
+async function importFile(path, mode, workspaceId) {
   const targetMode = mode === "dark" ? "dark" : "light";
   const clean = String(path || "").replace(/\\/g, "/").trim();
   if (!clean || !IMAGE_EXT.test(clean)) {
@@ -333,7 +309,7 @@ async function importFile(path, mode) {
   }
   let data;
   try {
-    data = await readAsDataUrl(clean);
+    data = await readAsDataUrl(clean, workspaceId);
   } catch (err) {
     logWarn("read failed", clean, err);
     return { ok: false, msg: t("readFail", "Failed to read wallpaper", "读取壁纸失败") + ": " + clean };
@@ -793,24 +769,6 @@ function settingsSchema() {
       value: DEFAULTS.rotateSeconds,
     },
     {
-      key: "compressImport",
-      label: t("setting.compress", "Compress imported wallpapers", "导入时自动压缩图片"),
-      type: "boolean",
-      value: DEFAULTS.compressImport,
-    },
-    {
-      key: "compressMaxSide",
-      label: t("setting.compressMax", "Max image side (px)", "压缩后最长边 (px)"),
-      type: "number", min: 720, max: 4096,
-      value: DEFAULTS.compressMaxSide,
-    },
-    {
-      key: "compressQuality",
-      label: t("setting.compressQuality", "JPEG quality (0.5–0.95)", "JPEG 质量 (0.5–0.95)"),
-      type: "number", min: 0.5, max: 0.95,
-      value: DEFAULTS.compressQuality,
-    },
-    {
       key: "debugLog",
       label: t("setting.debugLog", "Print logs to console", "在控制台打印日志"),
       type: "boolean",
@@ -894,8 +852,9 @@ module.exports = {
           enabled: (target) => IMAGE_EXT.test(extractTargetPath(target)),
           run: (target) => {
             const path = extractTargetPath(target);
+            const workspaceId = extractWorkspaceId(target);
             if (!path) return;
-            void importFile(path, mode).then((res) => {
+            void importFile(path, mode, workspaceId).then((res) => {
               if (!res.ok) logWarn("import failed", { path, mode, msg: res.msg });
               if (!ctxRef) return;
               ctxRef.ui.notice(
