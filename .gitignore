@@ -13,3 +13,10 @@ references
 # Python bytecode cache
 __pycache__/
 *.py[cod]
+
+# Node dependencies
+node_modules/
+
+# Build output
+dist/
+src/data/builtin-images.js

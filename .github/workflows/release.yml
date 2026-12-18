@@ -1,0 +1,55 @@
+# 发布 GitHub Release 时：
+# 1. 从对应 tag 构建 dist/
+# 2. 把整个 dist/ 打成带版本号的 zip（包含 icon.svg）
+# 3. 上传 zip 到 Release，并对 zip 做 artifact attestation（SLSA provenance）
+# 校验示例: gh attestation verify <manifest.id>-v<version>.zip -R <owner>/<repo>
+# 说明: https://docs.github.com/en/actions/security-for-github-actions/using-artifact-attestations/using-artifact-attestations-to-establish-provenance-for-builds
+
+name: Release artifact attestation
+
+on:
+    release:
+        types: [published]
+
+permissions:
+    id-token: write
+    contents: write
+    attestations: write
+    artifact-metadata: write
+
+jobs:
+    attest-release-build:
+        runs-on: ubuntu-latest
+        steps:
+            - name: Checkout release tag
+              uses: actions/checkout@v4
+              with:
+                  ref: ${{ github.event.release.tag_name }}
+
+            - name: Use Node.js
+              uses: actions/setup-node@v4
+              with:
+                  node-version: "22.x"
+                  cache: npm
+
+            - run: npm ci
+            - run: npm run build
+
+            - name: Create release archive
+              id: archive
+              run: |
+                  ID=$(node -p "require('./dist/manifest.json').id")
+                  VERSION=$(node -p "require('./dist/manifest.json').version")
+                  ARCHIVE="${ID}-v${VERSION}.zip"
+                  echo "name=${ARCHIVE}" >> "$GITHUB_OUTPUT"
+                  (cd dist && zip -r "../${ARCHIVE}" .)
+
+            - name: Upload archive to Release
+              uses: softprops/action-gh-release@v2
+              with:
+                  files: ${{ steps.archive.outputs.name }}
+
+            - name: Generate build provenance attestation
+              uses: actions/attest@v4
+              with:
+                  subject-path: ${{ steps.archive.outputs.name }}

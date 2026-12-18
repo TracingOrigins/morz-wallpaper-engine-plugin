@@ -1,0 +1,299 @@
+/* Wallpaper Engine — Native SDK plugin styles.
+   由 manifest 的 "styles" 字段声明，宿主自动加载与卸载。
+   本文件只定义壁纸层与玻璃层，不定义任何配色；颜色一律读取当前主题的 CSS 变量。
+   壁纸地址 --wp-image 在运行时由 main.js 写成 blob: URL，不走 CSS 内联。 */
+
+:root {
+  --wp-image: none;
+}
+
+/* 壁纸背景：遮罩层垫在图片前提升文字对比，界面层半透明叠在其上。
+   遮罩色、界面层底色都取自当前主题的 --bg-color，亮/暗模式自动跟随。
+   --wp-veil 等由 main.js 写到 body 内联样式，自带 %/px 单位。 */
+body {
+  --wp-veil-color: color-mix(in srgb, var(--bg-color) var(--wp-veil, 35%), transparent);
+  background-image:
+    linear-gradient(var(--wp-veil-color), var(--wp-veil-color)),
+    var(--wp-image, none);
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+  background-attachment: fixed;
+  --ui-bg: color-mix(in srgb, var(--bg-color) 30%, transparent) !important;
+  --ui-panel: color-mix(in srgb, var(--bg-color) 30%, transparent) !important;
+}
+
+/* 弹出层玻璃模糊。每个属性写两遍：固定兜底 + 设置值覆盖（变量自带 px/%）。 */
+.modal,
+.modal-prefs,
+.menu,
+.popup-menu,
+.popover,
+.history-popover,
+.palette,
+.prefs-theme-market,
+.plugin-manager,
+.outline-rail,
+/* 兼容社区插件-墨墨（桌宠小猫） */
+.morz-pet-menu.visible,
+/* 兼容社区插件-墨译 */
+.mzt-popup,
+[class$="-pop"],
+[class*="-pop "] {
+  background-color: color-mix(in srgb, var(--bg-color) 72%, transparent) !important;
+  background-color: color-mix(in srgb, var(--bg-color) var(--wp-glass-opacity, 72%), transparent) !important;
+  -webkit-backdrop-filter: blur(14px) saturate(1.4);
+  -webkit-backdrop-filter: blur(var(--wp-glass-blur, 14px)) saturate(1.4);
+  backdrop-filter: blur(14px) saturate(1.4);
+  backdrop-filter: blur(var(--wp-glass-blur, 14px)) saturate(1.4);
+}
+
+.drop-overlay,
+.palette-backdrop,
+.modal-backdrop {
+  background-color: color-mix(in srgb, var(--bg-color) 18%, transparent) !important;
+}
+
+body.wp-blur-backdrop .drop-overlay,
+body.wp-blur-backdrop .palette-backdrop,
+body.wp-blur-backdrop .modal-backdrop {
+  -webkit-backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(var(--wp-backdrop-blur, 10px));
+  backdrop-filter: blur(10px);
+  backdrop-filter: blur(var(--wp-backdrop-blur, 10px));
+}
+
+/* 右键菜单出现时模糊应用主体 #app（需要 :has()，Chrome 105+ / WebView2）。 */
+body.wp-blur-app:has(.popup-menu) #app,
+body.wp-blur-app:has(.history-popover) #app {
+  -webkit-filter: blur(10px);
+  -webkit-filter: blur(var(--wp-backdrop-blur, 10px));
+  filter: blur(10px);
+  filter: blur(var(--wp-backdrop-blur, 10px));
+}
+
+body.wp-blur-app:has(.popup-menu) #app::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background-color: color-mix(in srgb, var(--bg-color) 22%, transparent) !important;
+}
+
+/* 让标题栏、侧栏等界面层透出壁纸；颜色仍取当前主题的底色 */
+.titlebar,
+.sidebar,
+.right-panel.visible,
+.empty-state { background: var(--ui-bg) !important; }
+
+/* 插件面板：颜色全部读取当前主题变量，不写死任何配色 */
+.wp-panel { padding: 8px; display: flex; flex-direction: column; gap: 6px; }
+.wp-hint { color: var(--control-text-color); font-size: 12px; line-height: 1.5; word-break: break-all; }
+.wp-item {
+  position: relative;
+  display: flex; align-items: center; gap: 8px; width: 100%; text-align: left;
+  border: 0; cursor: pointer; padding: 5px 8px; border-radius: 4px; font: inherit;
+  color: var(--text-color, inherit); background: none;
+}
+.wp-item:hover {
+  background: color-mix(in srgb, var(--item-hover-bg-color) 60%, transparent);
+}
+.wp-item.active {
+  background: color-mix(in srgb, var(--active-file-bg-color) 50%, transparent);
+  color: var(--primary-color, inherit);
+}
+.wp-thumb {
+  width: 72px; height: 44px; flex: none; object-fit: cover; border-radius: 3px;
+  background: var(--item-hover-bg-color);
+}
+.wp-item-label { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.wp-item.has-delete .wp-item-label { padding-right: 24px; }
+.wp-delete {
+  position: absolute; right: 8px; top: 50%; transform: translateY(-50%);
+  width: 20px; height: 20px; line-height: 18px; text-align: center;
+  border-radius: 4px; font-size: 16px; font-family: inherit;
+  color: var(--control-text-color, #767d85); background: transparent;
+  opacity: 0; pointer-events: none; transition: opacity 0.12s ease;
+}
+.wp-item:hover .wp-delete,
+.wp-delete:focus-visible { opacity: 1; pointer-events: auto; }
+.wp-delete:hover { background: var(--item-hover-bg-color); color: var(--text-color, inherit); }
+
+/* 壁纸列表：list 为横条，grid 为两列卡片；DOM 结构相同，仅布局不同 */
+.wp-items { display: flex; flex-direction: column; gap: 2px; }
+.wp-items.grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.wp-items.grid .wp-item {
+  flex-direction: column; align-items: stretch; gap: 4px; padding: 5px;
+}
+.wp-items.grid .wp-thumb {
+  width: 100%; height: auto; aspect-ratio: 16 / 10; object-fit: cover;
+}
+.wp-items.grid .wp-item-label {
+  flex: none; text-align: center; font-size: 11px;
+}
+.wp-items.grid .wp-item.has-delete .wp-item-label { padding-right: 0; }
+.wp-items.grid .wp-delete {
+  right: 3px; top: 3px; transform: none;
+  background: color-mix(in srgb, var(--bg-color) 70%, transparent);
+}
+/* 卡片视图：删除按钮在缩略图右上角，随整个卡片悬浮显示 */
+.wp-items.grid .wp-item:hover .wp-delete,
+.wp-items.grid .wp-delete:focus-visible { opacity: 1; pointer-events: auto; }
+
+/* 面板顶部：左侧品牌（图片图标 / 插件名 / 主题副标题），右侧操作按钮 */
+.wp-header {
+  display: flex; align-items: center; justify-content: space-between; gap: 6px;
+  min-height: 24px; padding-bottom: 6px; border-bottom: 1px solid var(--ui-border);
+}
+.wp-header-brand {
+  display: inline-flex; align-items: center; gap: 5px; min-width: 0;
+  font-size: 12px; font-weight: 600; line-height: 1; color: var(--text-color, inherit);
+}
+.wp-brand-icon {
+  display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
+  color: var(--control-text-color);
+}
+.wp-brand-icon svg { width: 14px; height: 14px; display: block; }
+.wp-header-name { white-space: nowrap; }
+.wp-header-sub { font-size: 10.5px; font-weight: 400; color: var(--control-text-color); white-space: nowrap; }
+.wp-header-actions { display: flex; align-items: center; gap: 2px; flex-shrink: 0; }
+.wp-icon-btn {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 24px; height: 24px; padding: 0; border: 0; border-radius: 4px;
+  cursor: pointer; color: var(--control-text-color); background: none;
+}
+.wp-icon-btn svg { width: 14px; height: 14px; display: block; }
+.wp-icon-btn:hover {
+  background: var(--item-hover-bg-color);
+  color: var(--text-color, inherit);
+}
+.wp-icon-btn:focus-visible { outline: 2px solid var(--primary-color, inherit); outline-offset: 1px; }
+.wp-icon-btn:active { transform: translateY(1px); }
+
+/* 来源切换：独立一行，左侧来源 tab（高亮选中），右侧视图切换按钮（动作按钮不高亮） */
+.wp-source-tabs { display: flex; align-items: center; justify-content: space-between; gap: 6px; padding-top: 6px; }
+.wp-tab-group { display: flex; gap: 2px; }
+.wp-source-tab,
+.wp-view-toggle {
+  border: 0; cursor: pointer; padding: 4px 10px; border-radius: 4px;
+  font: inherit; font-size: 12px; color: var(--control-text-color); background: none;
+}
+.wp-source-tab:hover,
+.wp-view-toggle:hover {
+  background: color-mix(in srgb, var(--item-hover-bg-color) 60%, transparent);
+}
+.wp-source-tab.active {
+  background: color-mix(in srgb, var(--active-file-bg-color) 50%, transparent);
+  color: var(--primary-color, inherit);
+}
+.wp-view-toggle { flex-shrink: 0; }
+.wp-view-toggle:focus-visible { outline: 2px solid var(--primary-color, inherit); outline-offset: 1px; }
+
+/* 工具栏：颜色全部读取当前主题变量，不写死任何配色 */
+.titlebar,
+.toolbar-bar.toolbar-top,
+.editor-pane,
+.statusbar {
+    background-color: var(--ui-bg) !important;
+    background-image: none !important;
+}
+
+/* 代码编辑器：使用透明背景 */
+.cm-content::before {
+  background: transparent !important;
+}
+
+/* 标签页 */
+.tab.active {
+  background: color-mix(in srgb, var(--ui-active) 50%, transparent);
+}
+
+/* 表格斑马纹 */
+.md-table th,
+.morz-dataview th {
+    background: color-mix(in srgb, currentColor 7%, transparent) !important;
+}
+
+.md-table tr:nth-child(2n),
+.morz-dataview tr:nth-child(2n) { 
+  background: color-mix(in srgb, var(--table-stripe-bg) 50%, transparent) !important;
+}
+
+.md-table tr:nth-child(even) td,
+.morz-dataview tr:nth-child(even) td {
+  background: transparent !important;
+}
+
+/* 固定表头/固定左列：用背景模糊隐藏滚到下面的内容，而不是铺实底。
+   dv-scroll 是数据库视图的滚动容器，前两列（选择框 + 文件名）被固定。 */
+.dv-scroll thead th,
+.dv-scroll tbody td.dv-select-cell,
+.dv-scroll tbody td.dv-name-cell {
+  background-color: var(--ui-bg) !important;
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+}
+
+/* 不支持 backdrop-filter 时退回实底，避免内容透出。 */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .dv-scroll thead th,
+  .dv-scroll tbody td.dv-select-cell,
+  .dv-scroll tbody td.dv-name-cell {
+    background-color: var(--bg-color) !important;
+  }
+}
+
+/* 数据列内容过长时省略，避免溢到右侧相邻列。 */
+.dv-scroll td[data-field] {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* 代码块样式 */
+.md-live #write .cm-line.md-fences.md-code-line {
+  background: color-mix(in srgb, var(--code-block-bg) 50%, transparent);
+}
+
+/* 图片样式 */
+img {
+    opacity: 0.8;
+}
+
+/* 图表样式 */
+.md-diagram {
+    opacity: 0.8;
+}
+
+/* 工具提示 */
+.pref-tooltip {
+  background-color: color-mix(in srgb, var(--bg-color) 18%, transparent) !important;
+  background-color: color-mix(in srgb, var(--bg-color) var(--wp-glass-opacity, 72%), transparent) !important;
+  -webkit-backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(var(--wp-backdrop-blur, 10px));
+  backdrop-filter: blur(10px);
+  backdrop-filter: blur(var(--wp-backdrop-blur, 10px));
+}
+
+/* ------------------------移动端------------------------ */
+
+/* 左侧边栏 */
+.is-mobile .sidebar,
+/* 右侧面板 */
+.is-mobile .right-panel,
+/* 移动端工具栏 */
+.is-mobile .mobile-toolbar,
+.is-mobile .mobile-toolbar-panel,
+/* 移动端格式栏 */
+.is-mobile .formatbar {
+  background-color: color-mix(in srgb, var(--bg-color) 18%, transparent) !important;
+  -webkit-backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(var(--wp-backdrop-blur, 10px));
+  backdrop-filter: blur(10px);
+  backdrop-filter: blur(var(--wp-backdrop-blur, 10px));
+}
+/* 移动端格式栏：更多按钮 */
+.is-mobile .formatbar-button.fb-more {
+  background: color-mix(in srgb, var(--bg-color) 72%, transparent) !important;
+}
