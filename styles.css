@@ -265,3 +265,13 @@ img {
 .md-diagram {
     opacity: 0.8;
 }
+
+/* 工具提示 */
+.pref-tooltip {
+  background-color: color-mix(in srgb, var(--bg-color) 18%, transparent) !important;
+  background-color: color-mix(in srgb, var(--bg-color) var(--wp-glass-opacity, 72%), transparent) !important;
+  -webkit-backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(var(--wp-backdrop-blur, 10px));
+  backdrop-filter: blur(10px);
+  backdrop-filter: blur(var(--wp-backdrop-blur, 10px));
+}
