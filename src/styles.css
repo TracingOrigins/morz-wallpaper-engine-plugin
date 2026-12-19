@@ -267,7 +267,9 @@ img {
 }
 
 /* 工具提示 */
-.pref-tooltip {
+.pref-tooltip,
+/* 编辑区中的搜索面板 */
+.morz-search-panel.cm-panel {
   background-color: color-mix(in srgb, var(--bg-color) 18%, transparent) !important;
   background-color: color-mix(in srgb, var(--bg-color) var(--wp-glass-opacity, 72%), transparent) !important;
   -webkit-backdrop-filter: blur(10px);
