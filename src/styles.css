@@ -24,6 +24,7 @@ body {
 }
 
 /* 弹出层玻璃模糊。每个属性写两遍：固定兜底 + 设置值覆盖（变量自带 px/%）。 */
+.morz-lock,
 .modal,
 .modal-prefs,
 .menu,
