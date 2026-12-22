@@ -37,9 +37,15 @@ body {
 /* 兼容社区插件-墨墨（桌宠小猫） */
 .morz-pet-menu.visible,
 /* 兼容社区插件-墨译 */
-.mzt-popup,
+.mzt-popup,.mzt-dialog-card,
+/* 按钮面板 */
+.bp-menu,
+.bp-dialog,
+/* 通用弹出层 */
 [class$="-pop"],
-[class*="-pop "] {
+[class*="-pop "],
+[class$="-dialog"],
+[class*="-dialog "] {
   background-color: color-mix(in srgb, var(--bg-color) 72%, transparent) !important;
   background-color: color-mix(in srgb, var(--bg-color) var(--wp-glass-opacity, 72%), transparent) !important;
   -webkit-backdrop-filter: blur(14px) saturate(1.4);
