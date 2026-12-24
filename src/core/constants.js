@@ -8,7 +8,6 @@ export const DEFAULTS = {
   glassBlur: 14,
   glassOpacity: 72,
   backdropBlur: 10,
-  blurApp: false,
   blurBackdrop: true,
   rotateSeconds: 0,
   debugLog: false,

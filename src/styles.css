@@ -19,80 +19,93 @@ body {
   background-position: center;
   background-repeat: no-repeat;
   background-attachment: fixed;
-  --ui-bg: color-mix(in srgb, var(--bg-color) 30%, transparent) !important;
-  --ui-panel: color-mix(in srgb, var(--bg-color) 30%, transparent) !important;
 }
 
-/* 弹出层玻璃模糊。每个属性写两遍：固定兜底 + 设置值覆盖（变量自带 px/%）。 */
-.morz-lock,
-.modal,
-.modal-prefs,
-.menu,
-.popup-menu,
-.popover,
-.history-popover,
-.palette,
-.prefs-theme-market,
-.plugin-manager,
-.outline-rail,
-/* 兼容社区插件-墨墨（桌宠小猫） */
-.morz-pet-menu.visible,
-/* 兼容社区插件-墨译 */
-.mzt-popup,.mzt-dialog-card,
-/* 按钮面板 */
-.bp-menu,
-.bp-dialog,
+/* 让标题栏、侧栏等界面层透出壁纸；颜色仍取当前主题的底色 */
+.app,
+.titlebar,
+.sidebar,
+.empty-state,
+.editor-pane,
+.right-panel,
+.statusbar { 
+  background: color-mix(in srgb, var(--bg-color) 30%, transparent) !important;
+}
+
+/* 附件预览区，背景透明 */
+.editor-pane .attachment-view {
+  background: transparent !important;
+}
+
+/* 弹出层磨砂玻璃效果 */
+/* 笔记属性区域，输入建议列表 */
+.md-suggest,
+/* 社区插件-按钮面板，输入建议列表 */
+.bp-suggest,
 /* 通用弹出层 */
-[class$="-pop"],
-[class*="-pop "],
-[class$="-dialog"],
-[class*="-dialog "] {
-  background-color: color-mix(in srgb, var(--bg-color) 72%, transparent) !important;
-  background-color: color-mix(in srgb, var(--bg-color) var(--wp-glass-opacity, 72%), transparent) !important;
-  -webkit-backdrop-filter: blur(14px) saturate(1.4);
-  -webkit-backdrop-filter: blur(var(--wp-glass-blur, 14px)) saturate(1.4);
-  backdrop-filter: blur(14px) saturate(1.4);
-  backdrop-filter: blur(var(--wp-glass-blur, 14px)) saturate(1.4);
+[role="dialog"],
+[role="menu"],
+[role="navigation"] {
+  --ui-bg: color-mix(in srgb, var(--bg-color) 30%, transparent) !important;
+  --ui-panel: color-mix(in srgb, var(--side-bar-bg-color) 30%, transparent) !important;
+  --ui-popover-bg: var(--ui-bg) !important;
+  background: color-mix(in srgb, var(--bg-color) var(--wp-glass-opacity, 72%), transparent) !important;
+  -webkit-backdrop-filter: blur(var(--wp-glass-blur, 14px)) saturate(1.4) !important;
+  backdrop-filter: blur(var(--wp-glass-blur, 14px)) saturate(1.4) !important;
 }
 
+/* 社区插件-天气 */
+.mw-panel .mw-card {
+  background: color-mix(in srgb, var(--bg-color) 18%, transparent) !important;
+}
+
+/* 设置界面，按钮颜色 */
+.modal.modal-wide .theme-market-open,
+.modal.modal-wide .plugins-market,
+.modal.modal-wide .pref-switch:checked:after,
+.modal.modal-wide .pref-checkbox:checked:after,
+.modal.modal-wide .pref-theme-apply,
+.modal.theme-market-modal .button-primary,
+.modal.plugin-market-modal .button-primary {
+  --ui-bg: var(--bg-color) !important;
+}
+
+/* 笔记属性区域，输入框和下拉菜单 */
+.md-props-input,
+.md-props-select {
+  --ui-bg: color-mix(in srgb, var(--bg-color) 30%, transparent) !important;
+}
+
+/* 所有页面，原生下拉菜单选项样式修改 */
+select option {
+  color: color-mix(in srgb, var(--text-color) 80%, transparent) !important;
+  background: color-mix(in srgb, var(--ui-accent) 5%, transparent) !important;
+}
+
+select,
+select::picker(select) {
+  appearance: base-select;
+}
+
+select option:hover {
+  color: color-mix(in srgb, var(--text-color) 80%, transparent) !important;
+  background: color-mix(in srgb, var(--ui-accent) 40%, transparent) !important;
+}
+
+/* 弹框遮罩层：半透明 + 毛玻璃 */
 .drop-overlay,
 .palette-backdrop,
 .modal-backdrop {
-  background-color: color-mix(in srgb, var(--bg-color) 18%, transparent) !important;
+  background: color-mix(in srgb, var(--bg-color) 18%, transparent) !important;
 }
 
 body.wp-blur-backdrop .drop-overlay,
 body.wp-blur-backdrop .palette-backdrop,
-body.wp-blur-backdrop .modal-backdrop {
-  -webkit-backdrop-filter: blur(10px);
+body.wp-blur-backdrop .modal-backdrop,
+body.wp-blur-backdrop .mzt-dialog-layer {
   -webkit-backdrop-filter: blur(var(--wp-backdrop-blur, 10px));
-  backdrop-filter: blur(10px);
   backdrop-filter: blur(var(--wp-backdrop-blur, 10px));
 }
-
-/* 右键菜单出现时模糊应用主体 #app（需要 :has()，Chrome 105+ / WebView2）。 */
-body.wp-blur-app:has(.popup-menu) #app,
-body.wp-blur-app:has(.history-popover) #app {
-  -webkit-filter: blur(10px);
-  -webkit-filter: blur(var(--wp-backdrop-blur, 10px));
-  filter: blur(10px);
-  filter: blur(var(--wp-backdrop-blur, 10px));
-}
-
-body.wp-blur-app:has(.popup-menu) #app::after {
-  content: "";
-  position: fixed;
-  inset: 0;
-  z-index: 1;
-  pointer-events: none;
-  background-color: color-mix(in srgb, var(--bg-color) 22%, transparent) !important;
-}
-
-/* 让标题栏、侧栏等界面层透出壁纸；颜色仍取当前主题的底色 */
-.titlebar,
-.sidebar,
-.right-panel.visible,
-.empty-state { background: var(--ui-bg) !important; }
 
 /* 插件面板：颜色全部读取当前主题变量，不写死任何配色 */
 .wp-panel { padding: 8px; display: flex; flex-direction: column; gap: 6px; }
@@ -197,23 +210,23 @@ body.wp-blur-app:has(.popup-menu) #app::after {
 .wp-view-toggle { flex-shrink: 0; }
 .wp-view-toggle:focus-visible { outline: 2px solid var(--primary-color, inherit); outline-offset: 1px; }
 
-/* 工具栏：颜色全部读取当前主题变量，不写死任何配色 */
-.titlebar,
-.toolbar-bar.toolbar-top,
-.editor-pane,
-.statusbar {
-    background-color: var(--ui-bg) !important;
-    background-image: none !important;
+/* 工具栏 */
+.toolbar-bar {
+  background: color-mix(in srgb, var(--bg-color) 30%, transparent) !important;
+  background-image: none !important;
 }
 
 /* 代码编辑器：使用透明背景 */
-.cm-content::before {
+.editor-pane::before,
+.editor-groups::before,
+.cm-content::before,
+.cm-editor {
   background: transparent !important;
 }
 
 /* 标签页 */
 .tab.active {
-  background: color-mix(in srgb, var(--ui-active) 50%, transparent);
+  background: color-mix(in srgb, var(--ui-active) 70%, transparent);
 }
 
 /* 表格斑马纹 */
@@ -237,7 +250,7 @@ body.wp-blur-app:has(.popup-menu) #app::after {
 .dv-scroll thead th,
 .dv-scroll tbody td.dv-select-cell,
 .dv-scroll tbody td.dv-name-cell {
-  background-color: var(--ui-bg) !important;
+  background: var(--ui-bg) !important;
   -webkit-backdrop-filter: blur(8px);
   backdrop-filter: blur(8px);
 }
@@ -247,7 +260,7 @@ body.wp-blur-app:has(.popup-menu) #app::after {
   .dv-scroll thead th,
   .dv-scroll tbody td.dv-select-cell,
   .dv-scroll tbody td.dv-name-cell {
-    background-color: var(--bg-color) !important;
+    background: var(--bg-color) !important;
   }
 }
 
@@ -277,11 +290,8 @@ img {
 .pref-tooltip,
 /* 编辑区中的搜索面板 */
 .morz-search-panel.cm-panel {
-  background-color: color-mix(in srgb, var(--bg-color) 18%, transparent) !important;
-  background-color: color-mix(in srgb, var(--bg-color) var(--wp-glass-opacity, 72%), transparent) !important;
-  -webkit-backdrop-filter: blur(10px);
+  background: color-mix(in srgb, var(--bg-color) var(--wp-glass-opacity, 72%), transparent) !important;
   -webkit-backdrop-filter: blur(var(--wp-backdrop-blur, 10px));
-  backdrop-filter: blur(10px);
   backdrop-filter: blur(var(--wp-backdrop-blur, 10px));
 }
 
@@ -296,10 +306,8 @@ img {
 .is-mobile .mobile-toolbar-panel,
 /* 移动端格式栏 */
 .is-mobile .formatbar {
-  background-color: color-mix(in srgb, var(--bg-color) 18%, transparent) !important;
-  -webkit-backdrop-filter: blur(10px);
+  background: color-mix(in srgb, var(--bg-color) 18%, transparent) !important;
   -webkit-backdrop-filter: blur(var(--wp-backdrop-blur, 10px));
-  backdrop-filter: blur(10px);
   backdrop-filter: blur(var(--wp-backdrop-blur, 10px));
 }
 /* 移动端格式栏：更多按钮 */

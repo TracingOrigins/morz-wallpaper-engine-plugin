@@ -34,12 +34,6 @@ export function settingsSchema() {
       value: DEFAULTS.blurBackdrop,
     },
     {
-      key: 'blurApp',
-      label: t('setting.blurApp', 'Blur app behind context menu', '弹出菜单出现时模糊应用背景'),
-      type: 'boolean',
-      value: DEFAULTS.blurApp,
-    },
-    {
       key: 'rotateSeconds',
       label: t('setting.rotate', 'Auto-rotate interval (seconds, 0 = off)', '自动切换间隔（秒，0 = 关闭）'),
       type: 'number', min: 0, max: 86400,
